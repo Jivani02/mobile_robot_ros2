@@ -180,6 +180,20 @@
         </geometry>
      </collision>
     </link>
+    
+    <link name="left_camera_optical_frame"/>
+    <joint name="left_camera_optical_joint" type="fixed">
+      <parent link="stereo_camera_link"/>
+      <child link="left_camera_optical_frame"/>
+      <origin xyz="0 0.03 0" rpy="-1.5708 0 -1.5708"/>
+    </joint>
+
+    <link name="right_camera_optical_frame"/>
+    <joint name="right_camera_optical_joint" type="fixed">
+      <parent link="stereo_camera_link"/>
+      <child link="right_camera_optical_frame"/>
+      <origin xyz="0 -0.03 0" rpy="-1.5708 0 -1.5708"/>
+    </joint>
 
 
     <joint name="revolute_1" type="continuous">
@@ -292,6 +306,48 @@
     
     <gazebo reference="lidar_joint">
       <preserveFixedJoint>true</preserveFixedJoint>
+    </gazebo>
+    
+    <gazebo reference="stereo_camera_link">
+     <sensor name="left_camera" type="camera">
+       <pose>0 0.03 0 0 0 0</pose>
+       <always_on>true</always_on>
+       <update_rate>10</update_rate>
+       <topic>stereo/left/image_raw</topic>
+       <gz_frame_id>left_camera_optical_frame</gz_frame_id>
+       <camera>
+         <horizontal_fov>1.047</horizontal_fov>
+         <image>
+           <width>320</width>
+           <height>240</height>
+           <format>R8G8B8</format>
+         </image>
+         <clip>
+           <near>0.1</near>
+           <far>10</far>
+         </clip>
+       </camera>
+     </sensor>
+
+     <sensor name="right_camera" type="camera">
+       <pose>0 -0.03 0 0 0 0</pose>
+       <always_on>true</always_on>
+       <update_rate>10</update_rate>
+       <topic>stereo/right/image_raw</topic>
+       <gz_frame_id>right_camera_optical_frame</gz_frame_id>
+       <camera>
+         <horizontal_fov>1.047</horizontal_fov>
+         <image>
+           <width>320</width>
+           <height>240</height>
+           <format>R8G8B8</format>
+         </image>
+         <clip>
+           <near>0.1</near>
+           <far>10</far>
+         </clip>
+         </camera>
+     </sensor>
     </gazebo>
     
    

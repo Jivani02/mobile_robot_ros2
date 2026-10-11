@@ -71,6 +71,10 @@ def generate_launch_description():
                 '/scan@sensor_msgs/msg/LaserScan@gz.msgs.LaserScan',
                 '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
                 '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+                '/stereo/left/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
+                '/stereo/left/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
+                '/stereo/right/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
+                '/stereo/right/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
                 '/world/default/model/mobile_robot/joint_state@sensor_msgs/msg/JointState@gz.msgs.Model'
             ],
             remappings=[
