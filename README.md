@@ -14,17 +14,19 @@ A ROS2 port of the [ROS1 mobile_robot project](https://github.com/Jivani02/mobil
 - Done: **Odometry calibration** — wheel_separation tuned empirically from controlled rotation tests (angular odometry error ~50% → ~1%)
 - Done: **Robot model in RViz2** — meshes render alongside TF, map and LaserScan displays
 - Done: **Nav2 localization & planning** — nav2_bringup with AMCL on the saved map; global path planning, costmaps and goal execution verified end-to-end in simulation, including routing through a narrow doorway; RViz2 pose and Gazebo pose aligned (same position and heading)
-
+- Done: **Dynamic obstacle avoidance** — an obstacle added in Gazebo while the robot is driving appears in the costmap and the robot re-plans around it
+- Done: **Stereo camera** — two Gazebo camera sensors with optical frames, bridged to ROS2; stereo_image_proc produces rectified images, a disparity image and a coloured point cloud (/points2), verified in RViz2
 ## In progress:
 
-- add Stereo camera
+- Stereo/depth data as a costmap layer for low obstacles the lidar plane misses (needs a textured target or a depth camera; plain surfaces give stereo no matches)
 
 ## Tech Stack
 
 - **ROS2 (Jazzy)**
 - **Gazebo Sim** (formerly Ignition Gazebo)
 - **rclpy**, **colcon**
-- **slam_toolbox**, **Nav2 (AMCL, map_server, planner/controller servers, behavior tree navigator)**,**ros_gz_bridge**
+- **slam_toolbox**, **Nav2** (AMCL, map_server, planner/controller servers, behavior tree navigator),**ros_gz_bridge**
+- **stereo_image_proc** (rectification, disparity, point cloud)
 
 ## Repository Structure
 
@@ -64,10 +66,26 @@ ros2 launch mobile_robot slam.launch.py
 ros2 launch mobile_robot nav2.launch.py
 # In RViz2: set the 2D Goal Pose
 
+# Stereo depth (run alongside gazebo.launch.py)
+ros2 launch stereo_image_proc stereo_image_proc.launch.py \
+  left_namespace:=stereo/left right_namespace:=stereo/right \
+  approximate_sync:=True
+
 # View the robot model and TF frames only (no simulation)
 ros2 launch mobile_robot display.launch.py
 ```
 
+## Stereo Camera
+
+- Two Gazebo camera sensors (320×240, 10 Hz, 60° FOV, 0.06 m baseline) are mounted on stereo_camera_link. Each publishes with its own optical frame (left_camera_optical_frame, right_camera_optical_frame, rotated to the Z-forward / X-right / Y-down convention) through gz_frame_id. The four topics are bridged with ros_gz_bridge:
+```
+Topic	                                             Type
+/stereo/left/image_raw, /stereo/right/image_raw	     sensor_msgs/Image
+/stereo/left/camera_info, /stereo/right/camera_info	 sensor_msgs/CameraInfo
+```
+- Gazebo writes the baseline into the right camera's projection matrix (Tx = -fx × 0.06), so stereo_image_proc can compute depth without extra calibration. It outputs rectified images, /disparity and the point cloud /points2 (view it in RViz2 as a PointCloud2 display with Fixed Frame odom).
+
+- **Limits**: stereo matching needs surface texture. Textured surfaces (a brick wall) give a dense cloud; plain single-colour surfaces give few or no points.
 ## RViz2 Setup (robot model, map, scan)
 - Global Options → Fixed Frame: map (use odom if no map/AMCL is running yet)
 - RobotModel: Description Source = Topic, Description Topic = /robot_description, Durability Policy = Transient Local (the description is published once, so a volatile subscription misses it)
@@ -92,4 +110,4 @@ ros2 launch mobile_robot display.launch.py
 
 ## Roadmap
 
-Core stack (drive, sensing, SLAM, Nav2 localization and planning) ported and working in simulation. Remaining: traction/odometry tuning, stereo camera, independent 4-wheel drive. See commit history for detailed progress.
+Core stack (drive, sensing, SLAM, Nav2 localization, planning and dynamic obstacle avoidance, stereo depth) ported and working in simulation. See commit history for detailed progress.
