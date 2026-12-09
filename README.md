@@ -91,8 +91,8 @@ Topic	                                             Type
 
 **Facts about the cloud (measured)**
 - /points2: PointCloud2 in left_camera_optical_frame, organised (76,800 points, NaN where no match), RELIABLE, about 2–3 Hz in this setup.
-- TF odom → left_camera_optical_frame: camera at 0.158 m height, level. Point height above the floor = 0.158 − y (y points down in the optical frame, z is the depth).
-- Textured view (brick wall at 0.62 m): 44,351 valid points of 76,800. Plain open floor: 0 to a few hundred valid points.
+- **TF odom** → left_camera_optical_frame: camera at 0.158 m height, level. Point height above the floor = 0.158 − y (y points down in the optical frame, z is the depth).
+- **Textured view (brick wall at 0.62 m)**: 44,351 valid points of 76,800. Plain open floor: 0 to a few hundred valid points.
 
 **Configuration**
 
@@ -105,10 +105,10 @@ stereo:
   data_type: "PointCloud2"
   marking: True
   clearing: True
-  min_obstacle_height: 0.05     # tested down to 0.015
+  min_obstacle_height: 0.05     
   max_obstacle_height: 0.20     # below the lidar plane
-  obstacle_min_range: 0.6       # tested 0.3 to 0.6
-  obstacle_max_range: 1.5       # tested 1.5 to 3.0
+  obstacle_min_range: 0.6      
+  obstacle_max_range: 1.5       
   raytrace_min_range: 0.0
   raytrace_max_range: 1.5
 ```
@@ -117,29 +117,29 @@ stereo:
 
 ##Filter node (stereo_relay.py)
 
-- Subscribes to /points2 (reliable), removes NaN points, keeps only points inside a height and depth band (height 0.05–0.20 m above the floor by default; depth 0.6–1.5 m), and publishes the small cloud as /points2_small with the original header (same frame and timestamp). The band uses the fixed camera height (0.158 m) and assumes a level camera.
+- Subscribes to /points2 (reliable), removes NaN points, keeps only points inside a height and depth band (height 0.05–0.20 m above the floor by default; depth 0.6–1.5 m), and publishes the small cloud as /points2_small with the original header (same frame and timestamp). The band uses the fixed camera height (0.158 m) and assumes a level camera. Two more filters remove sparse false points: a density filter (5 cm cells in the ground plane, a cell needs at least 8 points) and a persistence filter (a 10 cm cell is published only if it was also occupied in the previous cloud).
 
 ##How the costmap was checked
 
 - The local costmap voxel grid (/local_costmap/voxel_grid, 60 × 60 columns of 5 cm, 16 height levels of 5 cm) was saved to a file and decoded: the upper 16 bits of each column are one bit per height level. The lidar marks level 4 (0.20–0.25 m); stereo marks fall on levels 0–3, so they can be told apart from the lidar. A test point cloud with known positions (fake_cloud.py) was marked at the expected cells, which confirmed the costmap configuration and the reading method before the stereo cloud was blamed.
 
-**Measured results**
-```
-Test                                         	Result
-Direct subscription of the costmap to /points2	Nothing marked, even with wide-open height limits and clearing off
 
-Messages received in 30 s, /points2: reliable   69 vs. 11 clouds (the costmap subscribes best-effort and receives about 16 %)
-vs. best-effort subscriber	        
+### Measured results
 
-Costmap via the filter node, clean restart,     Voxel grid: 0 columns with stereo marks before, 5 columns (levels 1–3) with 
-obstacle in view	                            the node running
+| Test | Result |
+|---|---|
+| Direct subscription of the costmap to `/points2` | Nothing marked, even with wide-open height limits and clearing off |
+| Messages received in 30 s, `/points2`: reliable vs. best-effort subscriber | 69 vs. 11 clouds (the costmap subscribes best-effort and receives about 16 %) |
+| Costmap via the filter node, clean restart, obstacle in view | Voxel grid: 0 columns with stereo marks before, 5 columns (levels 1–3) with the node running |
+| Filter band, textured wall at 0.62 m | 12,360 points in the band of 44,351 valid points |
+| Height limit 1.5 cm, range up to 3 m, open view | Bursts of 4 and 49 band points at 2.86–2.99 m depth, heights 2–7 cm (false points) |
+| Height limit 1.5 cm, range 0.6–1.5 m, open view | 13 consecutive clouds with 0 band points (one position only) |
+| Saved clouds, empty part of the view (0.9–1.7 m straight ahead) | Only floor points; 0 points above 5 cm. About 110 floor points between 2 and 5 cm over 1.1–1.6 m depth |
+| Saved clouds, floor height in the computed heights (0.5–1.1 m depth) | p5 / median / p95 = −4.3 / −1.9 / +0.7 cm (floor about 2 cm below the base-frame plane) |
+| Saved clouds, other "false" points | Not false: tall, thin vertical structures at the right edge of the 60° view (about 3,200 points at 0.8–0.9 m depth, x ≈ 0.45 m) and a wall at 1.7–1.8 m |
+| Filter stages while approaching the table base (band → density → final) | 1.5 m: 140 → 140 → 140; 1.2 m: 514 → 505 → 505 (the filters pass the base points) |
+| Navigation to a goal behind the table base (also head-on from 2.5 m) | The robot reached the base. No recovery behaviour was triggered (0 × `Failed to make progress`, 0 × `clear entirely`): the stereo source did not make the robot avoid the base |
 
-Filter band, textured wall at 0.62 m	        12,360 points in the band of 44,351 valid points
-
-Height limit 1.5 cm, range up to 3 m,         	Bursts of 4 and 49 band points at 2.86–2.99 m depth, heights 2–7 cm 
-
-Height limit 1.5 cm, range 0.6–1.5 m,           13 consecutive clouds with 0 band points (one position only)
-```
 
 **Findings and limits**
 - **QoS drop**: the Nav2 observation sources subscribe with best-effort QoS, and the large 76,800-point cloud loses most messages that way. The filter node receives every cloud reliably and republishes a cloud of a few hundred to a few thousand points. The costmap has no QoS override for this topic (checked with ros2 param list).
