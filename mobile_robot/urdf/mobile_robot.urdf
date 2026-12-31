@@ -7,7 +7,7 @@
     <joint name="dummy_to_body1" type="fixed">
        <parent link="dummy_root"/>
        <child link="body1"/>
-       <origin xyz="0 0 0" rpy="0 0 -1.5708"/>
+       <origin xyz="0 0 0.02" rpy="0 0 -1.5708"/>
     </joint>
    
     <link name="base_link"/>
@@ -228,7 +228,7 @@
     </joint>
     
     <joint name="stereo_camera_joint" type="fixed">
-       <origin xyz="0 0.25 0.158" rpy="0 0 1.5708" />
+       <origin xyz="0 0.25 0.06" rpy="0 0 1.5708" />
        <parent link="body1" />
        <child link="stereo_camera_link" />
     </joint>
@@ -318,8 +318,8 @@
        <camera>
          <horizontal_fov>1.047</horizontal_fov>
          <image>
-           <width>320</width>
-           <height>240</height>
+           <width>640</width>
+           <height>480</height>
            <format>R8G8B8</format>
          </image>
          <clip>
@@ -338,8 +338,8 @@
        <camera>
          <horizontal_fov>1.047</horizontal_fov>
          <image>
-           <width>320</width>
-           <height>240</height>
+           <width>640</width>
+           <height>480</height>
            <format>R8G8B8</format>
          </image>
          <clip>
@@ -348,10 +348,6 @@
          </clip>
          </camera>
      </sensor>
+    
     </gazebo>
-    
-   
-    
-    
-
 </robot>

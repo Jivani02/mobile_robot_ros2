@@ -20,6 +20,13 @@ gz_launch_path = os.path.join(
     'gz_sim.launch.py'
 )
 
+#path to Stereo_proc
+stereo_launch_path = os.path.join(
+    get_package_share_directory('stereo_image_proc'),
+    'launch',
+    'stereo_image_proc.launch.py'
+)
+
 
 def generate_launch_description():
     return LaunchDescription([
@@ -40,6 +47,8 @@ def generate_launch_description():
                 'use_sim_time': True,
             }]
         ),
+
+    
 
         # Spawn the robot into Gazebo Sim, reading from the /robot_description topic
         Node(
@@ -77,10 +86,22 @@ def generate_launch_description():
                 '/stereo/right/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
                 '/world/default/model/mobile_robot/joint_state@sensor_msgs/msg/JointState@gz.msgs.Model'
             ],
+
+         
             remappings=[
             ('/world/default/model/mobile_robot/joint_state', '/joint_states')
             ],
             
             output='screen'
+        ),
+
+        # Stereo processing: rectified images, disparity, point cloud
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(stereo_launch_path),
+            launch_arguments={
+                'left_namespace': 'stereo/left',
+                'right_namespace': 'stereo/right',
+                'use_sim_time': 'true',
+            }.items()
         ),
     ])
